@@ -9,7 +9,7 @@
     "dev:client": "vite",
     "build": "vite build",
     "start": "node server/index.js",
-    "deploy:backend": ". .env && gcloud run deploy backend --source . --region us-central1 --allow-unauthenticated --set-env-vars GEMINI_API_KEY=$GEMINI_API_KEY --cpu=2 --memory=1Gi --min-instances=0 --cpu-boost --no-cpu-throttling -q",
+    "deploy:backend": ". .env && gcloud run deploy backend  --project post-pipeline --source . --region us-central1 --allow-unauthenticated --set-env-vars GEMINI_API_KEY=$GEMINI_API_KEY --cpu=2 --memory=1Gi --min-instances=0 --cpu-boost --no-cpu-throttling -q",
     "deploy:frontend": "npm run build && firebase deploy --only hosting --project post-pipeline",
     "deploy": "npm run deploy:backend && npm run deploy:frontend"
   },
