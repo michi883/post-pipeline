@@ -4,8 +4,9 @@ const DEFAULT_JPEG_QUALITY = 92;
 const DEFAULT_MARGIN_RATIO = 0.11;
 const DEFAULT_MAX_TEXT_HEIGHT_RATIO = 0.3;
 const DEFAULT_MAX_TEXT_WIDTH_RATIO = 0.78;
-const DEFAULT_FONT_FAMILY = "Arial Black, Impact, DejaVu Sans, sans-serif";
+const DEFAULT_FONT_FAMILY = "sans-serif";
 const DEFAULT_OUTPUT_MIME_TYPE = "image/jpeg";
+const FALLBACK_OVERLAY_TEXT = "NYC UPDATE";
 
 function escapeXml(value) {
   return String(value)
@@ -20,6 +21,30 @@ function normalizeOverlayText(value) {
   return String(value ?? "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function sanitizeOverlayText(value) {
+  const normalized = normalizeOverlayText(value)
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const ascii = normalized
+    .replace(/&/g, " AND ")
+    .replace(/[^A-Za-z0-9!?.,:'"$%#\- ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toUpperCase();
+
+  return ascii;
+}
+
+function resolveOverlayText(primaryText, fallbackText) {
+  const primary = sanitizeOverlayText(primaryText);
+  if (primary) return primary;
+
+  const fallback = sanitizeOverlayText(fallbackText);
+  if (fallback) return fallback;
+
+  return FALLBACK_OVERLAY_TEXT;
 }
 
 function estimateTextWidth(text, fontSize) {
@@ -148,11 +173,8 @@ function getBlockTop(layoutHint, height, margin, totalTextHeight, textLineCount)
   return Math.max(safeTop, Math.round((height - totalTextHeight) / 2));
 }
 
-export function createOverlaySvg({ text, width, height, layoutHint = "auto" }) {
-  const overlayText = normalizeOverlayText(text);
-  if (!overlayText) {
-    throw new Error("Overlay text is required for image composition");
-  }
+export function createOverlaySvg({ text, fallbackText, width, height, layoutHint = "auto" }) {
+  const overlayText = resolveOverlayText(text, fallbackText);
 
   const normalizedLayout =
     layoutHint === "top" || layoutHint === "bottom" || layoutHint === "center"
@@ -215,6 +237,7 @@ export async function composeCaptionOverlay(baseImage, options = {}) {
 
   const svg = createOverlaySvg({
     text: options.overlayText,
+    fallbackText: options.fallbackText,
     width,
     height,
     layoutHint: options.layoutHint ?? "auto",
@@ -232,7 +255,7 @@ export async function composeCaptionOverlay(baseImage, options = {}) {
     mimeType: DEFAULT_OUTPUT_MIME_TYPE,
     width,
     height,
-    overlayText: normalizeOverlayText(options.overlayText),
+    overlayText: resolveOverlayText(options.overlayText, options.fallbackText),
     layoutHint: options.layoutHint ?? "auto",
     svg,
     finalCompositedJpegUrl: `data:${DEFAULT_OUTPUT_MIME_TYPE};base64,${base64}`,
