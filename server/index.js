@@ -2,6 +2,10 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { runPipeline } from "./pipeline.js";
+import {
+  getFixtureOutputsBeforeStep,
+  parseDebugStep,
+} from "../shared/pipelineFixtures.js";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -29,7 +33,14 @@ app.get("/api/generate", (req, res) => {
     aborted = true;
   });
 
-  runPipeline(sendEvent)
+  const startStep = parseDebugStep(req.query.startStep) ?? 1;
+  const endStep = parseDebugStep(req.query.endStep);
+  const priorResults =
+    req.query.fixture === "1" && startStep > 1
+      ? getFixtureOutputsBeforeStep(startStep)
+      : {};
+
+  runPipeline(sendEvent, { startStep, endStep, priorResults })
     .then(() => {
       if (!aborted) sendEvent("done", { success: true });
     })

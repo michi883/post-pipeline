@@ -5,21 +5,34 @@ import TrendingTopics from "./components/TrendingTopics.jsx";
 import PostConcept from "./components/PostConcept.jsx";
 import ImagePrompt from "./components/ImagePrompt.jsx";
 import ImagePreview from "./components/ImagePreview.jsx";
+import ImageComposition from "./components/ImageComposition.jsx";
 import Caption from "./components/Caption.jsx";
 import FinalPreview from "./components/FinalPreview.jsx";
+import { parseDebugStep } from "../shared/pipelineFixtures.js";
 
 export default function App() {
-  const { state, generate, reset } = usePipeline();
+  const debugStep = parseDebugStep(
+    new URLSearchParams(window.location.search).get("debug"),
+  );
+  const { state, generate, resume, reset, isDebugResume } = usePipeline(debugStep);
   const { steps } = state;
 
   const selectedTopic = steps.topic_selection.result?.selectedTopic;
-  const image = steps.image_generation.result;
+  const baseImage = steps.image_generation.result;
+  const compositedImage = steps.image_composition.result;
+  const image = compositedImage ?? baseImage;
   const captionData = steps.caption.result;
 
   // Determine current step index
   const stepEntries = Object.entries(steps);
-  const currentStepIndex = stepEntries.findIndex(([, s]) => s.status === "running") + 1;
+  const currentStepIndex =
+    stepEntries.findIndex(([, s]) => s.status === "running" || s.status === "ready") + 1;
   const totalSteps = stepEntries.length - 1; // excluding final_preview
+  const handleGenerateClick = isDebugResume
+    ? resume
+    : state.status === "complete"
+      ? () => { reset(); setTimeout(generate, 0); }
+      : generate;
 
   return (
     <div className="min-h-screen bg-neutral-950 text-white">
@@ -36,7 +49,9 @@ export default function App() {
             status={state.status}
             currentStep={currentStepIndex}
             totalSteps={totalSteps}
-            onClick={state.status === "complete" ? () => { reset(); setTimeout(generate, 0); } : generate}
+            onClick={handleGenerateClick}
+            completeLabel={isDebugResume ? "Resume" : "Generate Again"}
+            idleLabel={isDebugResume ? "Resume" : "Generate Post"}
           />
         </div>
 
@@ -112,15 +127,27 @@ export default function App() {
               title="Image Generation"
               status={steps.image_generation.status}
             >
-              {image && (
-                <ImagePreview base64={image.base64} mimeType={image.mimeType} />
+              {baseImage && (
+                <ImagePreview image={baseImage} />
+              )}
+            </StepCard>
+          )}
+
+          {steps.image_composition.status !== "pending" && (
+            <StepCard
+              step={6}
+              title="Caption Overlay"
+              status={steps.image_composition.status}
+            >
+              {compositedImage && (
+                <ImageComposition result={compositedImage} />
               )}
             </StepCard>
           )}
 
           {steps.caption.status !== "pending" && (
             <StepCard
-              step={6}
+              step={7}
               title="Caption"
               status={steps.caption.status}
             >

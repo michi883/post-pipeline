@@ -2,6 +2,7 @@ export default function StepCard({ step, title, status, children }) {
   const isPending = status === "pending";
   const isRunning = status === "running";
   const isComplete = status === "complete";
+  const isReady = status === "ready";
 
   return (
     <div
@@ -10,6 +11,8 @@ export default function StepCard({ step, title, status, children }) {
           ? "border-neutral-900 bg-neutral-950/50 opacity-40"
           : isRunning
           ? "border-violet-500/50 bg-neutral-900 shadow-[0_0_15px_rgba(139,92,246,0.1)]"
+          : isReady
+          ? "border-violet-500/40 bg-neutral-900"
           : "border-neutral-800 bg-neutral-900"
       }`}
     >
@@ -20,6 +23,8 @@ export default function StepCard({ step, title, status, children }) {
               ? "bg-neutral-800 text-neutral-500"
               : isRunning
               ? "bg-violet-600 text-white animate-pulse"
+              : isReady
+              ? "bg-violet-900 text-violet-200"
               : "bg-emerald-600 text-white"
           }`}
         >
@@ -27,7 +32,7 @@ export default function StepCard({ step, title, status, children }) {
         </span>
         <h3
           className={`text-sm font-semibold tracking-wide uppercase transition-colors ${
-            isPending ? "text-neutral-600" : isRunning ? "text-violet-300" : "text-neutral-300"
+            isPending ? "text-neutral-600" : isRunning || isReady ? "text-violet-300" : "text-neutral-300"
           }`}
         >
           {title}
@@ -35,6 +40,11 @@ export default function StepCard({ step, title, status, children }) {
         {isRunning && (
           <span className="ml-auto text-xs text-violet-400 animate-pulse">
             Thinking...
+          </span>
+        )}
+        {isReady && (
+          <span className="ml-auto text-xs text-violet-400">
+            Ready
           </span>
         )}
       </div>
@@ -51,7 +61,7 @@ export default function StepCard({ step, title, status, children }) {
             <div className="h-4 w-5/6 animate-pulse rounded bg-neutral-800"></div>
           </div>
         )}
-        {(isComplete || (isRunning && children)) && (
+        {(isComplete || (isReady && children) || (isRunning && children)) && (
           <div className="mt-4">{children}</div>
         )}
       </div>

@@ -1,14 +1,20 @@
-export default function GenerateButton({ status, currentStep, totalSteps, onClick }) {
+export default function GenerateButton({
+  status,
+  currentStep,
+  totalSteps,
+  onClick,
+  completeLabel = "Generate Again",
+  idleLabel = "Generate Post",
+}) {
   const isRunning = status === "running";
 
-  const label =
-    status === "complete"
-      ? "Generate Again"
-      : isRunning && currentStep > 0
-        ? `Generating (Step ${currentStep}/${totalSteps})...`
-        : isRunning
-        ? "Generating..."
-        : "Generate Post";
+  const label = isRunning && currentStep > 0
+    ? `Generating (Step ${currentStep}/${totalSteps})...`
+    : isRunning
+    ? "Generating..."
+    : status === "complete" || status === "debug-ready"
+    ? completeLabel
+    : idleLabel;
 
   const progressPercentage = isRunning && currentStep > 0 
     ? ((currentStep - 1) / totalSteps) * 100 

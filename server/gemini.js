@@ -5,6 +5,8 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const INSTAGRAM_IMAGE_WIDTH = 1080;
 const INSTAGRAM_IMAGE_HEIGHT = 1350;
 const INSTAGRAM_IMAGE_MIME_TYPE = "image/jpeg";
+const IMAGE_SAFETY_CONSTRAINTS =
+  "Do not depict or imitate any recognizable celebrity, politician, influencer, athlete, public figure, or real person's likeness. If people appear, they must be generic, non-identifiable passersby, silhouettes, turned-away figures, distant crowds, or out-of-focus background pedestrians with no recognizable faces.";
 
 function stripCodeFences(text) {
   const trimmed = text.trim();
@@ -54,8 +56,8 @@ async function resizeForInstagram(base64) {
 
 export async function generateImage(prompt) {
   const attempts = [
-    prompt,
-    `Create a dramatic Instagram-style photo of New York City with bold white text overlay. Focus on iconic NYC scenery and architecture. ${prompt.replace(/violence|confrontation|protest|chaos|conflict|weapon|injury|attack|storm|dead|death|kill/gi, "scene")}`,
+    `${prompt}\n\n${IMAGE_SAFETY_CONSTRAINTS}`,
+    `Create a dramatic text-free Instagram-style photo of New York City. Do not render words, captions, headlines, signage, letters, logos, or typography. ${IMAGE_SAFETY_CONSTRAINTS} Focus on iconic NYC scenery and architecture. ${prompt.replace(/violence|confrontation|protest|chaos|conflict|weapon|injury|attack|storm|dead|death|kill/gi, "scene")}`,
   ];
 
   for (let i = 0; i < attempts.length; i++) {

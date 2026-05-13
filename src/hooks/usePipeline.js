@@ -1,27 +1,58 @@
 import { useReducer, useCallback, useRef } from "react";
+import {
+  getFixtureOutputsBeforeStep,
+  getStepName,
+  STEP_NAMES,
+} from "../../shared/pipelineFixtures.js";
 
-const STEP_NAMES = [
-  "trending_topics",
-  "topic_selection",
-  "post_concept",
-  "image_prompt",
-  "image_generation",
-  "caption",
-  "final_preview",
-];
-
-function createInitialState() {
+function createBaseSteps() {
   const steps = {};
   for (const name of STEP_NAMES) {
     steps[name] = { status: "pending", result: null };
   }
-  return { status: "idle", error: null, steps };
+  return steps;
+}
+
+function createInitialState(debugStep = null) {
+  const steps = createBaseSteps();
+
+  if (debugStep) {
+    const fixtures = getFixtureOutputsBeforeStep(debugStep);
+    for (const [name, result] of Object.entries(fixtures)) {
+      steps[name] = { status: "complete", result };
+    }
+
+    const stepName = getStepName(debugStep);
+    if (stepName) {
+      steps[stepName] = { status: "ready", result: null };
+    }
+
+    return { status: "debug-ready", error: null, debugStep, steps };
+  }
+
+  return { status: "idle", error: null, debugStep: null, steps };
+}
+
+function createRunningState(startStep = 1) {
+  const steps = createBaseSteps();
+  const fixtures = startStep > 1 ? getFixtureOutputsBeforeStep(startStep) : {};
+
+  for (const [name, result] of Object.entries(fixtures)) {
+    steps[name] = { status: "complete", result };
+  }
+
+  const stepName = getStepName(startStep);
+  if (stepName) {
+    steps[stepName] = { status: "running", result: null };
+  }
+
+  return { status: "running", error: null, debugStep: startStep > 1 ? startStep : null, steps };
 }
 
 function reducer(state, action) {
   switch (action.type) {
     case "START":
-      return { ...createInitialState(), status: "running" };
+      return createRunningState(action.startStep ?? 1);
     case "STEP_UPDATE": {
       const { name, status, result } = action.payload;
       return {
@@ -37,30 +68,44 @@ function reducer(state, action) {
     case "ERROR":
       return { ...state, status: "error", error: action.payload };
     case "RESET":
-      return createInitialState();
+      return createInitialState(action.debugStep ?? null);
     default:
       return state;
   }
 }
 
-export function usePipeline() {
-  const [state, dispatch] = useReducer(reducer, null, createInitialState);
+export function usePipeline(debugStep = null) {
+  const [state, dispatch] = useReducer(
+    reducer,
+    debugStep,
+    createInitialState,
+  );
   const eventSourceRef = useRef(null);
 
-  const generate = useCallback(() => {
+  const startPipeline = useCallback((startStep = 1) => {
     if (eventSourceRef.current) {
       eventSourceRef.current.close();
     }
 
-    dispatch({ type: "START" });
+    dispatch({ type: "START", startStep });
 
     // Use direct Cloud Run URL in production to bypass Firebase Hosting 60s timeout limit.
     // In local development, use relative path to utilize Vite proxy.
     const API_BASE = import.meta.env.PROD 
       ? "https://backend-jitcs6fnqa-uc.a.run.app" 
       : "";
-      
-    const es = new EventSource(`${API_BASE}/api/generate`);
+
+    const params = new URLSearchParams();
+    if (startStep > 1) {
+      params.set("startStep", String(startStep));
+      params.set("fixture", "1");
+    }
+    if (debugStep === 6 && startStep === 6) {
+      params.set("endStep", "6");
+    }
+
+    const query = params.size ? `?${params.toString()}` : "";
+    const es = new EventSource(`${API_BASE}/api/generate${query}`);
     eventSourceRef.current = es;
 
     es.addEventListener("step", (e) => {
@@ -87,15 +132,25 @@ export function usePipeline() {
       es.close();
       eventSourceRef.current = null;
     });
-  }, []);
+  }, [debugStep]);
+
+  const generate = useCallback(() => {
+    startPipeline(1);
+  }, [startPipeline]);
+
+  const resume = useCallback(() => {
+    if (debugStep) {
+      startPipeline(debugStep);
+    }
+  }, [debugStep, startPipeline]);
 
   const reset = useCallback(() => {
     if (eventSourceRef.current) {
       eventSourceRef.current.close();
       eventSourceRef.current = null;
     }
-    dispatch({ type: "RESET" });
-  }, []);
+    dispatch({ type: "RESET", debugStep });
+  }, [debugStep]);
 
-  return { state, generate, reset };
+  return { state, generate, resume, reset, isDebugResume: Boolean(debugStep) };
 }

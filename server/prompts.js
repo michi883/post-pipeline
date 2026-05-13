@@ -61,14 +61,17 @@ Emotional angle: ${selectedTopic.emotionalAngle}
 Target emotion: ${selectedTopic.targetEmotion}
 
 The post should follow the style of Secret NYC / Time Out NYC / ABC7NY:
-- Bold, large headline text EMBEDDED directly on the image
-- The headline should be 3-8 words, punchy, emotional
+- Bold, large overlay copy rendered later by our server, not by image generation
+- The overlay copy should be 3-8 words, punchy, emotional, and can be edgy/catchy
 - Think newspaper headline meets Instagram Reels cover
+- Visuals must not require or imply a recognizable celebrity, politician, influencer, athlete, public figure, or any real person's likeness
 
 Respond ONLY with JSON, no other text:
 {
   "headline": "...",
   "subheadline": "...",
+  "overlayText": "...",
+  "layoutHint": "top or center or bottom",
   "visualDirection": "Describe the background image scene in one sentence",
   "textPlacement": "top or center or bottom",
   "emotionalHook": "What makes someone stop scrolling"
@@ -93,6 +96,7 @@ Requirements for the prompt you write:
 6. Lighting should feel natural and editorial.
 7. Include specific details: time of day, weather, camera angle, depth of field.
 8. IMPORTANT: Do NOT depict violence, confrontation, protests, injury, weapons, or any unsafe/controversial imagery. Focus on iconic NYC scenery, architecture, streets, and atmosphere. Keep the visual tone dramatic but safe.
+9. IMPORTANT: Do NOT depict or imitate any recognizable celebrity, politician, influencer, athlete, public figure, or real person's likeness. If people are present, describe them only as generic non-identifiable passersby, silhouettes, turned-away figures, distant crowds, or out-of-focus background pedestrians with no recognizable faces.
 
 Write ONLY the image generation prompt as one detailed paragraph.
 
@@ -110,7 +114,7 @@ export function captionPrompt(selectedTopic, concept) {
     prompt: `Write an Instagram caption for this post:
 
 Topic: ${selectedTopic.title}
-Headline on image: ${concept.headline}
+Overlay text on image: ${concept.overlayText ?? concept.headline}
 Emotional angle: ${selectedTopic.emotionalAngle}
 
 Caption guidelines:
