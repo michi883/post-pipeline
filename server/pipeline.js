@@ -416,6 +416,8 @@ export async function runPipeline(sendEvent, options = {}) {
       overlayText: conceptData.overlayText,
       fallbackText: conceptData.headline ?? conceptData.subheadline,
       layoutHint: conceptData.layoutHint ?? conceptData.textPlacement,
+      subjectPlacement: conceptData.subjectPlacement,
+      avoidSubjectWithText: conceptData.avoidSubjectWithText,
     });
     sendEvent("step", {
       step: 6,

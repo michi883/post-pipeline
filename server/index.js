@@ -2,6 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { runPipeline } from "./pipeline.js";
+import { IMAGE_OVERLAY_ENGINE_VERSION } from "./imageOverlay.js";
 import {
   getFixtureOutputsBeforeStep,
   parseDebugStep,
@@ -13,7 +14,12 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok" });
+  res.json({
+    status: "ok",
+    overlayEngineVersion: IMAGE_OVERLAY_ENGINE_VERSION,
+    cloudRunRevision: process.env.K_REVISION ?? null,
+    service: process.env.K_SERVICE ?? null,
+  });
 });
 
 app.get("/api/generate", (req, res) => {

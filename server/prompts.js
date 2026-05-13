@@ -169,6 +169,7 @@ The post should follow the style of Secret NYC / Time Out NYC / ABC7NY:
 - Bold, large overlay copy rendered later by our server, not by image generation
 - The overlay copy should be 3-8 words, punchy, emotional, and can be edgy/catchy
 - Overlay copy must use plain ASCII letters, numbers, spaces, and simple punctuation only. Do not use emoji, symbols, non-Latin characters, smart quotes, or decorative Unicode.
+- For food, products, objects, or highly recognizable places, avoid placing overlay copy directly over the main subject when the subject needs to stay visible.
 - Think newspaper headline meets Instagram Reels cover
 - Visuals must not require or imply a recognizable celebrity, politician, influencer, athlete, public figure, or any real person's likeness
 
@@ -179,6 +180,8 @@ Respond ONLY with JSON, no other text:
   "overlayText": "plain ASCII text only",
   "layoutHint": "top or center or bottom",
   "visualDirection": "Describe the background image scene in one sentence",
+  "subjectPlacement": "top or center or bottom or full_frame",
+  "avoidSubjectWithText": true,
   "textPlacement": "top or center or bottom",
   "emotionalHook": "What makes someone stop scrolling"
 }`,
@@ -203,6 +206,7 @@ Requirements for the prompt you write:
 7. Include specific details: time of day, weather, camera angle, depth of field.
 8. IMPORTANT: Do NOT depict violence, confrontation, protests, injury, weapons, or any unsafe/controversial imagery. Focus on iconic NYC scenery, architecture, streets, and atmosphere. Keep the visual tone dramatic but safe.
 9. IMPORTANT: Do NOT depict or imitate any recognizable celebrity, politician, influencer, athlete, public figure, or real person's likeness. If people are present, describe them only as generic non-identifiable passersby, silhouettes, turned-away figures, distant crowds, or out-of-focus background pedestrians with no recognizable faces.
+10. IMPORTANT: Do NOT include any graphic design overlay, translucent text panel, black label, caption box, UI element, watermark, logo, glyph, pseudo-writing, unreadable symbols, blank title bars, or text-like marks. This must look like a clean editorial photograph before our server adds text later.
 
 Write ONLY the image generation prompt as one detailed paragraph.
 

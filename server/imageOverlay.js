@@ -1,12 +1,18 @@
 import sharp from "sharp";
 
+export const IMAGE_OVERLAY_ENGINE_VERSION = "overlay-v4-container-fonts";
+
 const DEFAULT_JPEG_QUALITY = 92;
 const DEFAULT_MARGIN_RATIO = 0.11;
 const DEFAULT_MAX_TEXT_HEIGHT_RATIO = 0.3;
 const DEFAULT_MAX_TEXT_WIDTH_RATIO = 0.78;
-const DEFAULT_FONT_FAMILY = "sans-serif";
+const DEFAULT_FONT_FAMILY = "Arial Black, Impact, DejaVu Sans, Arial, sans-serif";
 const DEFAULT_OUTPUT_MIME_TYPE = "image/jpeg";
 const FALLBACK_OVERLAY_TEXT = "NYC UPDATE";
+const MAX_OVERLAY_WORDS = 8;
+const MAX_OVERLAY_CHARS = 54;
+const MIN_READABLE_FONT_RATIO = 0.064;
+const VALID_LAYOUT_HINTS = new Set(["top", "center", "bottom", "auto"]);
 
 function escapeXml(value) {
   return String(value)
@@ -37,11 +43,35 @@ function sanitizeOverlayText(value) {
   return ascii;
 }
 
+function isUsableOverlayText(value) {
+  const text = sanitizeOverlayText(value);
+  if (!text) return false;
+
+  const lettersAndNumbers = text.match(/[A-Z0-9]/g)?.length ?? 0;
+  return lettersAndNumbers >= 3;
+}
+
+function fitOverlayText(value) {
+  const words = sanitizeOverlayText(value).split(" ").filter(Boolean);
+  if (words.length <= MAX_OVERLAY_WORDS && words.join(" ").length <= MAX_OVERLAY_CHARS) {
+    return words.join(" ");
+  }
+
+  const fitted = [];
+  for (const word of words) {
+    const next = [...fitted, word].join(" ");
+    if (fitted.length >= MAX_OVERLAY_WORDS || next.length > MAX_OVERLAY_CHARS) break;
+    fitted.push(word);
+  }
+
+  return fitted.join(" ");
+}
+
 function resolveOverlayText(primaryText, fallbackText) {
-  const primary = sanitizeOverlayText(primaryText);
+  const primary = isUsableOverlayText(primaryText) ? fitOverlayText(primaryText) : "";
   if (primary) return primary;
 
-  const fallback = sanitizeOverlayText(fallbackText);
+  const fallback = isUsableOverlayText(fallbackText) ? fitOverlayText(fallbackText) : "";
   if (fallback) return fallback;
 
   return FALLBACK_OVERLAY_TEXT;
@@ -112,9 +142,12 @@ function chooseTextLayout(text, width, height, options = {}) {
   const maxTextHeight = Math.round(
     height * (options.maxTextHeightRatio ?? DEFAULT_MAX_TEXT_HEIGHT_RATIO),
   );
-  const maxFontSize = Math.round(Math.min(width * 0.105, 118));
-  const minFontSize = Math.round(Math.max(width * 0.038, 34));
-  const maxLines = options.maxLines ?? 4;
+  const maxFontSize = Math.round(Math.min(width * 0.14, 150));
+  const minFontSize = Math.min(
+    maxFontSize,
+    Math.round(Math.max(width * MIN_READABLE_FONT_RATIO, 58)),
+  );
+  const maxLines = options.maxLines ?? 3;
 
   for (let fontSize = maxFontSize; fontSize >= minFontSize; fontSize -= 4) {
     const strokeWidth = Math.max(5, Math.round(fontSize * 0.095));
@@ -161,26 +194,59 @@ function chooseTextLayout(text, width, height, options = {}) {
   };
 }
 
+function resolveLayoutHint(
+  layoutHint,
+  { subjectPlacement, avoidSubjectWithText, lineCount = 1 } = {},
+) {
+  const normalizedLayout = VALID_LAYOUT_HINTS.has(layoutHint) ? layoutHint : "auto";
+  const normalizedSubject = ["top", "center", "bottom", "full_frame"].includes(
+    subjectPlacement,
+  )
+    ? subjectPlacement
+    : "unknown";
+
+  if (!avoidSubjectWithText) return normalizedLayout;
+
+  if (normalizedSubject === "center") {
+    if (normalizedLayout === "center" || normalizedLayout === "auto") {
+      return lineCount >= 3 ? "top" : "bottom";
+    }
+  }
+
+  if (normalizedSubject === "bottom" && normalizedLayout === "bottom") return "top";
+  if (normalizedSubject === "top" && normalizedLayout === "top") return "bottom";
+
+  return normalizedLayout;
+}
+
 function getBlockTop(layoutHint, height, margin, totalTextHeight, textLineCount) {
   const safeTop = margin;
   const safeBottom = height - margin - totalTextHeight;
 
   if (layoutHint === "top") return safeTop;
   if (layoutHint === "bottom") return Math.max(safeTop, safeBottom);
-  if ((layoutHint === "auto" || layoutHint === "center") && textLineCount >= 3) {
+  if (layoutHint === "auto" && textLineCount >= 3) {
     return safeTop;
   }
   return Math.max(safeTop, Math.round((height - totalTextHeight) / 2));
 }
 
-export function createOverlaySvg({ text, fallbackText, width, height, layoutHint = "auto" }) {
+export function createOverlaySvg({
+  text,
+  fallbackText,
+  width,
+  height,
+  layoutHint = "auto",
+  subjectPlacement,
+  avoidSubjectWithText = false,
+}) {
   const overlayText = resolveOverlayText(text, fallbackText);
-
-  const normalizedLayout =
-    layoutHint === "top" || layoutHint === "bottom" || layoutHint === "center"
-      ? layoutHint
-      : "auto";
   const layout = chooseTextLayout(overlayText, width, height);
+  const normalizedLayout = resolveLayoutHint(layoutHint, {
+    subjectPlacement,
+    avoidSubjectWithText,
+    lineCount: layout.lines.length,
+  });
   const blockTop = getBlockTop(
     normalizedLayout,
     height,
@@ -241,6 +307,8 @@ export async function composeCaptionOverlay(baseImage, options = {}) {
     width,
     height,
     layoutHint: options.layoutHint ?? "auto",
+    subjectPlacement: options.subjectPlacement,
+    avoidSubjectWithText: options.avoidSubjectWithText,
   });
   const svgBuffer = Buffer.from(svg);
   const output = await base

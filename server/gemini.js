@@ -7,6 +7,8 @@ const INSTAGRAM_IMAGE_HEIGHT = 1350;
 const INSTAGRAM_IMAGE_MIME_TYPE = "image/jpeg";
 const IMAGE_SAFETY_CONSTRAINTS =
   "Do not depict or imitate any recognizable celebrity, politician, influencer, athlete, public figure, or real person's likeness. If people appear, they must be generic, non-identifiable passersby, silhouettes, turned-away figures, distant crowds, or out-of-focus background pedestrians with no recognizable faces.";
+const TEXT_FREE_IMAGE_CONSTRAINTS =
+  "The image must be a clean text-free editorial photograph. Do not render text, words, letters, numbers, signage, captions, title cards, watermarks, logos, UI elements, translucent text panels, black labels, caption boxes, glyphs, pseudo-writing, unreadable symbols, or text-like marks.";
 
 function stripCodeFences(text) {
   const trimmed = text.trim();
@@ -56,8 +58,8 @@ async function resizeForInstagram(base64) {
 
 export async function generateImage(prompt) {
   const attempts = [
-    `${prompt}\n\n${IMAGE_SAFETY_CONSTRAINTS}`,
-    `Create a dramatic text-free Instagram-style photo of New York City. Do not render words, captions, headlines, signage, letters, logos, or typography. ${IMAGE_SAFETY_CONSTRAINTS} Focus on iconic NYC scenery and architecture. ${prompt.replace(/violence|confrontation|protest|chaos|conflict|weapon|injury|attack|storm|dead|death|kill/gi, "scene")}`,
+    `${prompt}\n\n${TEXT_FREE_IMAGE_CONSTRAINTS}\n\n${IMAGE_SAFETY_CONSTRAINTS}`,
+    `Create a dramatic text-free Instagram-style photo of New York City. ${TEXT_FREE_IMAGE_CONSTRAINTS} ${IMAGE_SAFETY_CONSTRAINTS} Focus on iconic NYC scenery, architecture, food, streets, parks, transit, or interiors as appropriate. ${prompt.replace(/violence|confrontation|protest|chaos|conflict|weapon|injury|attack|storm|dead|death|kill/gi, "scene")}`,
   ];
 
   for (let i = 0; i < attempts.length; i++) {
